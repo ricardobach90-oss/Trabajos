@@ -2513,8 +2513,8 @@ function reportePDF(t){
   <div class="grid">
     ${t.ot?`<div><div class="k">Orden de trabajo</div><div class="v">OT ${esc(t.ot)}</div></div>`:''}
     <div><div class="k">Hectáreas</div><div class="v">${fmtHa(t.ha)} ha</div></div>
-    <div><div class="k">Precio</div><div class="v">${t.precio?'$'+dec(t.precio)+'/ha':'—'}</div></div>
-    <div><div class="k">Total</div><div class="v">${tot?'$'+fmt(tot):'—'}</div></div>
+    <div><div class="k">Precio</div><div class="v">${t.precio?'U$S '+dec(t.precio)+'/ha':'—'}</div></div>
+    <div><div class="k">Total</div><div class="v">${tot?'U$S '+fmt(tot):'—'}</div></div>
     ${t.viento!=null?`<div><div class="k">Viento</div><div class="v">${dec(t.viento)} km/h</div></div>`:''}
     ${t.ancho!=null?`<div><div class="k">Ancho</div><div class="v">${dec(t.ancho)} m</div></div>`:''}
     ${t.vel!=null?`<div><div class="k">Velocidad</div><div class="v">${dec(t.vel)} km/h</div></div>`:''}
@@ -2553,13 +2553,13 @@ function exportarPDF(id){
 var REP_CAMPOS = [   // [clave, etiqueta, va por defecto]
   ['fecha','Fecha',1], ['tipo','Tipo de trabajo',1], ['cliente','Cliente',1],
   ['campo','Establecimiento / lote',1], ['ot','OT',1], ['ha','Hectáreas',1],
-  ['precio','Precio por ha',1], ['total','Total $',1], ['mezcla','Productos y dosis',1],
+  ['precio','Precio por ha',1], ['total','Total U$S',1], ['mezcla','Productos y dosis',1],
   ['cantidades','Cantidad usada de cada producto',0], ['caldo','Caldo (L/ha)',0],
   ['viento','Viento',0], ['avg','Ancho · velocidad · gota',0], ['horas','Horas',0],
   ['ayudante','Ayudante',0], ['estado','Facturado / cobrado',0], ['km','Distancia',0], ['drones','Drones',0]
 ];
 var REP_RESUMEN = [
-  ['rTot','Totales (trabajos, hectáreas, $)',1], ['rTipo','Por tipo de trabajo',1],
+  ['rTot','Totales (trabajos, hectáreas, U$S)',1], ['rTipo','Por tipo de trabajo',1],
   ['rCampo','Por establecimiento',1], ['rProd','Productos usados (cantidades totales)',1],
   ['rCobro','Cobrado / pendiente',0], ['rOT','Lista de OT',0]
 ];
@@ -2695,12 +2695,12 @@ function htmlReporte(){
     if(c.rTot) res += `<div class="grid">
       <div><div class="k">Trabajos</div><div class="v">${ts.length}</div></div>
       <div><div class="k">Hectáreas</div><div class="v">${fmtHa(totHa)} ha</div></div>
-      ${totPlata?`<div><div class="k">Total</div><div class="v">$${fmt(totPlata)}</div></div>
-      <div><div class="k">Precio promedio</div><div class="v">$${fmt(totPlata/(ts.filter(t=>t.precio).reduce((a,t)=>a+(t.ha||0),0)||1),2)}/ha</div></div>`:''}
+      ${totPlata?`<div><div class="k">Total</div><div class="v">U$S ${fmt(totPlata)}</div></div>
+      <div><div class="k">Precio promedio</div><div class="v">U$S ${fmt(totPlata/(ts.filter(t=>t.precio).reduce((a,t)=>a+(t.ha||0),0)||1),2)}/ha</div></div>`:''}
     </div>`;
     const agrupa=(clave)=>{ const g={}; ts.forEach(t=>{ const k=clave(t)||'—'; const x=g[k]||(g[k]={n:0,ha:0,$:0}); x.n++; x.ha+=t.ha||0; x.$+=tot(t); }); return g; };
     const tablaGrupo=(tit, g)=>`<h2>${tit}</h2>`+tabla([tit.replace('Por ',''),'Trabajos','Hectáreas','Total'],
-      Object.entries(g).sort((a,b)=>b[1].ha-a[1].ha).map(([k,x])=>[esc(k),x.n,fmtHa(x.ha),x.$?'$'+fmt(x.$):'—']),[0,1,1,1]);
+      Object.entries(g).sort((a,b)=>b[1].ha-a[1].ha).map(([k,x])=>[esc(k),x.n,fmtHa(x.ha),x.$?'U$S '+fmt(x.$):'—']),[0,1,1,1]);
     if(c.rTipo) res += tablaGrupo('Por tipo de trabajo', agrupa(t=>t.tipo));
     if(c.rCampo) res += tablaGrupo('Por establecimiento', agrupa(t=>(unCliente?'':t.cliente+' · ')+(t.est||'sin establecimiento')));
     if(c.rProd){
@@ -2717,14 +2717,14 @@ function htmlReporte(){
     if(c.rCobro){
       const cob=ts.filter(t=>t.cobr).reduce((a,t)=>a+tot(t),0), fac=ts.filter(t=>t.fact&&!t.cobr).reduce((a,t)=>a+tot(t),0);
       const nfc=ts.filter(t=>t.nf&&!t.cobr).reduce((a,t)=>a+tot(t),0);
-      const filasC=[['Cobrado','$'+fmt(cob)],['Facturado, sin cobrar','$'+fmt(fac)],['Sin facturar','$'+fmt(totPlata-cob-fac-nfc)]];
-      if(nfc) filasC.push(['No se factura, sin cobrar','$'+fmt(nfc)]);
+      const filasC=[['Cobrado','U$S '+fmt(cob)],['Facturado, sin cobrar','U$S '+fmt(fac)],['Sin facturar','U$S '+fmt(totPlata-cob-fac-nfc)]];
+      if(nfc) filasC.push(['No se factura, sin cobrar','U$S '+fmt(nfc)]);
       res += `<h2>Cobro</h2>`+tabla(['Estado','Total'],filasC,[0,1]);
     }
     if(c.rOT){
       const ots={}; ts.filter(t=>t.ot).forEach(t=>{ const x=ots[t.ot]||(ots[t.ot]={ha:0,$:0,n:0}); x.n++; x.ha+=t.ha||0; x.$+=tot(t); });
       if(Object.keys(ots).length) res += `<h2>Órdenes de trabajo</h2>`+tabla(['OT','Trabajos','Hectáreas','Total'],
-        Object.entries(ots).map(([k,x])=>['OT '+esc(k),x.n,fmtHa(x.ha),x.$?'$'+fmt(x.$):'—']),[0,1,1,1]);
+        Object.entries(ots).map(([k,x])=>['OT '+esc(k),x.n,fmtHa(x.ha),x.$?'U$S '+fmt(x.$):'—']),[0,1,1,1]);
     }
   }
   // detalle: una fila por trabajo, solo con las columnas elegidas
@@ -2736,8 +2736,8 @@ function htmlReporte(){
   add('campo','Establecimiento / lote',t=>esc([t.est,t.lote].filter(Boolean).join(' · ')||'—'));
   add('ot','OT',t=>t.ot?esc(t.ot):'—');
   add('ha','Ha',t=>fmtHa(t.ha),1);
-  add('precio','$/ha',t=>t.precio?dec(t.precio):'—',1);
-  add('total','Total',t=>tot(t)?'$'+fmt(tot(t)):'—',1);
+  add('precio','U$S/ha',t=>t.precio?dec(t.precio):'—',1);
+  add('total','Total',t=>tot(t)?'U$S '+fmt(tot(t)):'—',1);
   if(c.mezcla || c.cantidades) cols.push({h:'Productos', fn:t=>{
     const it=[...(t.prods||[]).map(p=>[p,false]),...(t.adys||[]).map(p=>[p,true])].filter(x=>x[0].n);
     if(!it.length) return '—';
@@ -2761,7 +2761,7 @@ function htmlReporte(){
   const det = c.secDet && cols.length ? `<h2>Detalle de los trabajos</h2>
     <table class="det"><thead><tr>${cols.map(x=>`<th${x.der?' class="n"':''}>${x.h}</th>`).join('')}</tr></thead>
     <tbody>${ts.map(t=>`<tr>${cols.map(x=>`<td${x.der?' class="n"':''}>${x.fn(t)}</td>`).join('')}</tr>`).join('')}</tbody>
-    ${(c.ha||c.total)?`<tfoot><tr>${cols.map((x,i)=>`<td${x.der?' class="n"':''}>${i===0?'Total':(x.h==='Ha'?fmtHa(totHa):(x.h==='Total'&&totPlata?'$'+fmt(totPlata):''))}</td>`).join('')}</tr></tfoot>`:''}
+    ${(c.ha||c.total)?`<tfoot><tr>${cols.map((x,i)=>`<td${x.der?' class="n"':''}>${i===0?'Total':(x.h==='Ha'?fmtHa(totHa):(x.h==='Total'&&totPlata?'U$S '+fmt(totPlata):''))}</td>`).join('')}</tr></tfoot>`:''}
     </table>` : '';
   const ancho = cols.length>7;     // muchas columnas: hoja apaisada
   REP_ANCHO = ancho;
